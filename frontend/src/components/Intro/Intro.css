@@ -513,6 +513,26 @@
   filter: drop-shadow(0 -8px 18px rgba(60, 50, 120, 0.08));
 }
 
+/* Puffs that spray up where the dragon dives into the clouds; lit like them
+   (bright tops, soft lavender shade underneath). Placed and moved from JS. */
+.intro__splash {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  pointer-events: none;
+  visibility: hidden;
+}
+.intro__splash i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side at 50% 42%, #ffffff 0%, #f7f5fb 35%, #e6e4f2 62%, rgba(214, 211, 232, 0.5) 82%, rgba(214, 211, 232, 0) 100%);
+  filter: blur(4px);
+  will-change: transform, opacity;
+}
+
 /* ---------- Skip ---------- */
 .intro__skip {
   position: absolute;

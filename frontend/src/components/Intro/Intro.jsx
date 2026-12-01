@@ -43,6 +43,15 @@ const rand = (n) => {
   return x - Math.floor(x);
 };
 
+// The splash where the dragon dives into the clouds: puffs fanned upward
+// (angle a), thrown out to d sizes, of radius r sizes, some a moment later.
+const SPLASH = Array.from({ length: 14 }, (_, i) => ({
+  a: (-165 + (i / 13) * 150 + (rand(i + 500) - 0.5) * 18) * (Math.PI / 180),
+  d: 0.45 + rand(i + 520) * 0.85,
+  r: 0.4 + rand(i + 540) * 0.55,
+  delay: rand(i + 560) * 0.2,
+}));
+
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
@@ -69,6 +78,8 @@ export default function Intro() {
   const tilesRef = useRef([]);
   const badgeRef = useRef(null);
   const cloudsRef = useRef([]);
+  const splashRef = useRef(null);
+  const splashPuffs = useRef([]);
   const autoplay = useRef(0);
   const dragon3dHost = useRef(null);
   const dragon3d = useRef(null);
@@ -146,6 +157,7 @@ export default function Intro() {
     let frame = 0;
     let handedOff = false;
     let lastSince = -1; // to catch the moment the dragon hits the wall
+    let lastClouds = 0; // ... and the moment the clouds begin
 
     const fit = () => {
       const narrow = window.innerWidth < 700;
@@ -313,20 +325,87 @@ export default function Intro() {
         x = cx - dw / 2;
         y = cy - dh / 2;
       }
-      // Then, as the clouds roll in, it sinks into them: a small lift first (it
-      // gathers itself), then a long glide down, nose dipping, drifting a little
-      // forward, timed so the rising clouds meet it in the lower half of the
-      // screen and swallow it; it fades out as the last of it goes under.
+      // ---- Exit, as the clouds roll in: it glances back at you, gathers itself
+      // (a lift, nose up), then rears up and over in one swooping arc and dives
+      // nose first into the clouds, its body following the curve; a burst of
+      // cloud puffs sprays up where it goes under.
       let opacity = 1;
+      let splash = null;
       if (p >= SCENES.clouds[0]) {
-        const s = clamp((sClouds - 0.05) / 0.95);
-        const lift = Math.sin(clamp(s / 0.3) * Math.PI) * H * 0.035;
-        const sink = ease(s);
-        y += sink * H * (narrow ? 0.25 : 0.45) - lift;
-        x += sink * W * 0.04;
-        rot += sink * 12;
-        opacity = 1 - clamp((s - 0.72) / 0.22);
+        const s = sClouds;
+        const cx0 = x + dw / 2;
+        const cy0 = y + dh / 2;
+        // it waits for the clouds to rise halfway, then dives almost straight
+        // down, so it meets them mid-screen and never crosses the badge
+        const GATHER = 0.3;
+        const P0 = { x: cx0, y: cy0 - H * 0.05 };
+        const P1 = { x: cx0 + W * 0.03, y: cy0 - H * 0.13 };
+        const P2 = { x: cx0 + W * 0.06, y: cy0 + H * 0.05 };
+        const P3 = { x: cx0 + W * 0.07, y: H * 1.15 };
+        const uAt = (sk) => ease(clamp((sk - GATHER) / 0.55));
+        const arc = (u) => {
+          const v = 1 - u;
+          return {
+            x: v ** 3 * P0.x + 3 * v * v * u * P1.x + 3 * v * u * u * P2.x + u ** 3 * P3.x,
+            y: v ** 3 * P0.y + 3 * v * v * u * P1.y + 3 * v * u * u * P2.y + u ** 3 * P3.y,
+            tx: 3 * v * v * (P1.x - P0.x) + 6 * v * u * (P2.x - P1.x) + 3 * u * u * (P3.x - P2.x),
+            ty: 3 * v * v * (P1.y - P0.y) + 6 * v * u * (P2.y - P1.y) + 3 * u * u * (P3.y - P2.y),
+          };
+        };
+        if (s < GATHER) {
+          const g = ease(s / GATHER);
+          y -= H * 0.05 * g;
+          rot = lerp(rot, -8, g);
+        } else {
+          const q = arc(uAt(s));
+          const heading = clamp((Math.atan2(q.ty, q.tx) * 180) / Math.PI, -30, 62);
+          rot = lerp(-8, heading, clamp((s - GATHER) / 0.1));
+          x = q.x - dw / 2;
+          y = q.y - dh / 2;
+        }
+        // Where it meets the clouds: the first moment its middle drops below
+        // the tops of the highest cloud bank (worked out from how the clouds
+        // are drawn and placed), so the splash lands on them at any screen size.
+        const hS = clamp(W * 0.44, 280, 635);
+        const k = Math.max((W * 1.04) / 1440, hS / 620);
+        const cloudTop = (sk) => H * lerp(1.02, 0.3, ease(sk)) + hS - (420 - CLOUD_LAYERS[0].top) * k;
+        let sIn = 1;
+        for (let i = 0; i <= 48; i++) {
+          const sk = GATHER + i * 0.0146;
+          const q = arc(uAt(sk));
+          const top = cloudTop(sk);
+          if (q.y > top) {
+            sIn = sk;
+            splash = { x: q.x - dw * scale * 0.04, y: top + H * 0.025, t: clamp((s - sk) / 0.3), size: dw * scale * 0.17 };
+            break;
+          }
+        }
+        opacity = 1 - clamp((s - sIn - 0.08) / 0.12);
       }
+      // the goodbye glance, as the clouds begin
+      if (d3 && lastClouds <= 0.01 && sClouds > 0.01) d3.glance();
+      lastClouds = sClouds;
+
+      // ---- Splash of cloud puffs where it dives in
+      const sp = splashRef.current;
+      if (splash && splash.t > 0 && splash.t < 1) {
+        sp.style.visibility = "visible";
+        sp.style.transform = `translate(${splash.x.toFixed(1)}px, ${splash.y.toFixed(1)}px)`;
+        SPLASH.forEach((f, i) => {
+          const el = splashPuffs.current[i];
+          if (!el) return;
+          const qk = clamp((splash.t - f.delay) / (1 - f.delay));
+          const o = easeOut(qk);
+          const r = f.r * splash.size;
+          const dx = Math.cos(f.a) * f.d * splash.size * o;
+          const dy = Math.sin(f.a) * f.d * splash.size * o - qk * splash.size * 0.35; // and drifting up
+          el.style.width = `${(r * 1.4).toFixed(1)}px`; // wider than tall, like mist
+          el.style.height = `${r.toFixed(1)}px`;
+          el.style.transform = `translate(-50%, -50%) translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${(0.3 + 0.85 * o).toFixed(3)})`;
+          el.style.opacity = (qk < 0.12 ? qk / 0.12 : 1 - clamp((qk - 0.35) / 0.65)).toFixed(3);
+        });
+      } else sp.style.visibility = "hidden";
+
       const dragon = dragonRef.current;
       dragon.style.opacity = opacity.toFixed(3);
       dragon.style.width = `${dw.toFixed(1)}px`;
@@ -577,6 +656,13 @@ export default function Intro() {
             <div className="intro__clouds-body" style={{ background: layer.body }} />
           </div>
         ))}
+
+        {/* Cloud puffs that spray up where the dragon dives in (over the clouds) */}
+        <div ref={splashRef} className="intro__splash" aria-hidden="true">
+          {SPLASH.map((_, i) => (
+            <i key={i} ref={(el) => (splashPuffs.current[i] = el)} />
+          ))}
+        </div>
 
         <a href="#top" className="intro__skip mono" onClick={skip}>
           Skip intro →

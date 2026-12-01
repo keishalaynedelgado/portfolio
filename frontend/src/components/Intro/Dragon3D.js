@@ -1093,6 +1093,14 @@ export default class Dragon3D {
     }
   }
 
+  // A look straight at the viewer, and a blink (its goodbye before it dives).
+  glance() {
+    const m = this.motion;
+    m.target = { yaw: -0.45, pitch: 0.08, roll: 0.06 };
+    m.lookTimer = 1.5;
+    m.blinkAt = Math.min(m.blinkAt, 0.6);
+  }
+
   // The dragon has just hit something hard (the wall).
   hit() {
     this.motion.hitAge = 0;
@@ -1171,7 +1179,8 @@ export default class Dragon3D {
     const vx = m.velX.step(Math.max(-6, Math.min(6, m.rawVel.x)), dt);
     const vy = m.velY.step(Math.max(-6, Math.min(6, m.rawVel.y)), dt);
     const climb = Math.max(-1, Math.min(1, vy / 1.2));
-    const tuck = m.tuck.step(smooth(0.7, 2.2, vx) * (this.firing ? 1 : 0.85), dt); // fast charge: wings drawn in
+    // fast charge or steep dive: wings drawn in
+    const tuck = m.tuck.step(Math.max(smooth(0.7, 2.2, vx) * (this.firing ? 1 : 0.85), smooth(0.9, 2.6, -vy) * 0.95), dt);
     m.hitAge += dt;
     m.roarAge += dt;
     const hit = m.hitAge;
