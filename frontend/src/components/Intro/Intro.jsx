@@ -1,11 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { profile } from "../../data/profile";
 // The dragon is drawn in real 3D by ./Dragon3D.js (loaded on demand). Until it
-// is ready, or without WebGL, these layers stand in: the same dragon rendered
-// at rest, with its wings and open jaw as separate images so CSS can animate them.
+// is ready, or without WebGL, these pieces stand in: the same dragon rendered at
+// rest and cut at its joints (wings, three tail segments, the head on its neck,
+// plus the head with eyes shut and with the jaw open), so CSS can bring it to life.
 import wingFarImg from "./dragon/wing-far.webp";
 import bodyImg from "./dragon/body.webp";
-import bodyRoarImg from "./dragon/body-roar.webp";
+import tail1Img from "./dragon/tail-1.webp";
+import tail2Img from "./dragon/tail-2.webp";
+import tail3Img from "./dragon/tail-3.webp";
+import headImg from "./dragon/head.webp";
+import headBlinkImg from "./dragon/head-blink.webp";
+import headRoarImg from "./dragon/head-roar.webp";
 import wingNearImg from "./dragon/wing-near.webp";
 import "./Intro.css";
 
@@ -112,6 +118,26 @@ export default function Intro() {
     };
   }, [enabled]);
 
+  // The drawn stand-in: every few seconds its wingbeat speeds up or slows a
+  // little (wings and body bob together, so they stay in step), so the loop
+  // never feels mechanical. Stops once the 3D dragon has taken over.
+  useEffect(() => {
+    if (!enabled) return;
+    const rig = dragonRef.current?.querySelector(".intro__dragon-rig");
+    if (!rig?.getAnimations) return;
+    const timer = setInterval(() => {
+      if (stageRef.current?.classList.contains("has-3d")) return clearInterval(timer);
+      const rate = 0.88 + Math.random() * 0.24;
+      const parts = rig.querySelectorAll(".intro__dragon-part--wing-near, .intro__dragon-part--wing-far");
+      for (const el of [rig, ...parts])
+        for (const a of el.getAnimations()) {
+          if (a.updatePlaybackRate) a.updatePlaybackRate(rate);
+          else a.playbackRate = rate;
+        }
+    }, 2400);
+    return () => clearInterval(timer);
+  }, [enabled]);
+
   useEffect(() => {
     if (!enabled) return;
     const section = sectionRef.current;
@@ -119,6 +145,7 @@ export default function Intro() {
     const root = document.documentElement;
     let frame = 0;
     let handedOff = false;
+    let lastSince = -1; // to catch the moment the dragon hits the wall
 
     const fit = () => {
       const narrow = window.innerWidth < 700;
@@ -258,18 +285,19 @@ export default function Intro() {
         const t = ease(clamp((p - SCENES.ram[1] - 0.04) / 0.12));
         x = lerp(recoil.x, exit.x, t);
         y = lerp(recoil.y, exit.y, t);
-        rot = -28 * t;
+        rot = lerp(-4, -28, t); // carries on from the recoil's tilt
       }
       let scale = 1;
       if (p >= SCENES.badge[0]) {
         // Grand entrance: sweeps in from the lower left on one long smooth curve,
         // banking with the path, and glides to rest beside the name badge.
-        const t = ease(clamp((p - SCENES.badge[0]) / 0.17));
+        // (it arrives a little before the clouds, so it rests beside the badge first)
+        const t = ease(clamp((p - SCENES.badge[0]) / 0.14));
         const endScale = narrow ? 0.55 : 0.72;
         const cardHalf = Math.min(135, Math.max(110, W * 0.105));
         const end = narrow
           ? { x: W * 0.5, y: H * 0.8 }
-          : { x: W / 2 - cardHalf - (dw * endScale) / 2 - 12, y: H * 0.36 };
+          : { x: W / 2 - cardHalf - (dw * endScale) / 2 - 28, y: H * 0.36 }; // room to move without touching the card
         const path = narrow
           ? [{ x: -dw * 0.6, y: H * 0.95 }, { x: W * 0.05, y: H * 0.5 }, { x: W * 0.3, y: H * 0.98 }, end]
           : [{ x: -dw * 0.6, y: H * 0.9 }, { x: W * 0.02, y: H * 0.08 }, { x: end.x - W * 0.14, y: end.y - H * 0.2 }, end];
@@ -285,16 +313,37 @@ export default function Intro() {
         x = cx - dw / 2;
         y = cy - dh / 2;
       }
+      // Then, as the clouds roll in, it sinks into them: a small lift first (it
+      // gathers itself), then a long glide down, nose dipping, drifting a little
+      // forward, timed so the rising clouds meet it in the lower half of the
+      // screen and swallow it; it fades out as the last of it goes under.
+      let opacity = 1;
+      if (p >= SCENES.clouds[0]) {
+        const s = clamp((sClouds - 0.05) / 0.95);
+        const lift = Math.sin(clamp(s / 0.3) * Math.PI) * H * 0.035;
+        const sink = ease(s);
+        y += sink * H * (narrow ? 0.25 : 0.45) - lift;
+        x += sink * W * 0.04;
+        rot += sink * 12;
+        opacity = 1 - clamp((s - 0.72) / 0.22);
+      }
       const dragon = dragonRef.current;
+      dragon.style.opacity = opacity.toFixed(3);
       dragon.style.width = `${dw.toFixed(1)}px`;
       dragon.style.height = `${dh.toFixed(1)}px`;
       dragon.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+
+      // The 3D dragon reacts to how it is being flown (climbing, charging) and
+      // to the hit itself.
+      d3?.follow(x / dw, y / dw);
+      if (d3 && lastSince < 0 && since >= 0 && since < 0.2 && p < SCENES.ram[1]) d3.hit();
+      lastSince = since;
 
       // ---- Roar while charging (jaw open), flash and shake on impact
       const roaring = sRam > 0.22 && sRam < 0.62 && p < SCENES.ram[1];
       stage.classList.toggle("is-firing", roaring);
       d3?.setFiring(roaring);
-      d3?.setActive(target < 0.999);
+      d3?.setActive(target < 0.999 && opacity > 0); // (no drawing once it is gone into the clouds)
       const imp = impactRef.current;
       imp.style.left = `${holeX.toFixed(1)}px`;
       imp.style.top = `${holeY.toFixed(1)}px`;
@@ -445,10 +494,29 @@ export default function Intro() {
         <div ref={dragonRef} className="intro__dragon" aria-hidden="true">
           <div className="intro__dragon-rig">
             <span className="intro__dragon-art">
-              <img className="intro__dragon-wing intro__dragon-wing--far" src={wingFarImg} alt="" decoding="async" />
-              <img className="intro__dragon-body" src={bodyImg} alt="" decoding="async" />
-              <img className="intro__dragon-body intro__dragon-body--roar" src={bodyRoarImg} alt="" decoding="async" />
-              <img className="intro__dragon-wing intro__dragon-wing--near" src={wingNearImg} alt="" decoding="async" />
+              <span className="intro__dragon-drift">
+                <img className="intro__dragon-part intro__dragon-part--wing-far" src={wingFarImg} alt="" decoding="async" />
+                <img className="intro__dragon-part intro__dragon-part--body" src={bodyImg} alt="" decoding="async" />
+                {/* the tail is a chain: each segment swings from the one before */}
+                <span className="intro__dragon-part intro__dragon-part--tail-1">
+                  <img src={tail1Img} alt="" decoding="async" />
+                  <span className="intro__dragon-part intro__dragon-part--tail-2">
+                    <img src={tail2Img} alt="" decoding="async" />
+                    <span className="intro__dragon-part intro__dragon-part--tail-3">
+                      <img src={tail3Img} alt="" decoding="async" />
+                    </span>
+                  </span>
+                </span>
+                <span className="intro__dragon-part intro__dragon-part--head">
+                  <span className="intro__dragon-look">
+                    <img className="intro__dragon-head" src={headImg} alt="" decoding="async" />
+                    <img className="intro__dragon-blink" src={headBlinkImg} alt="" decoding="async" />
+                    <img className="intro__dragon-blink intro__dragon-blink--twice" src={headBlinkImg} alt="" decoding="async" />
+                    <img className="intro__dragon-roar" src={headRoarImg} alt="" decoding="async" />
+                  </span>
+                </span>
+                <img className="intro__dragon-part intro__dragon-part--wing-near" src={wingNearImg} alt="" decoding="async" />
+              </span>
             </span>
             <div ref={dragon3dHost} className="intro__dragon-3d" />
           </div>
