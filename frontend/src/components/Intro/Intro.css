@@ -182,10 +182,11 @@
   white-space: nowrap;
 }
 
-/* ---------- The dragon (dragon-white.svg, drawn in code) ----------
-   One wing beat every 1.5s: a strong downstroke (the wings swing down from the
-   shoulders and foreshorten) and a slower recovery. The body rises on the
-   downstroke and sinks between beats, so the wings look like they carry it. */
+/* ---------- The dragon ----------
+   Drawn in real 3D by Dragon3D.js. Until that loads (or without WebGL) the
+   same dragon stands in as image layers: one wing beat every 1.5s, a strong
+   downstroke (the wings swing down from the shoulders and foreshorten) and a
+   slower recovery; the body rises on the downstroke and sinks between beats. */
 .intro__dragon {
   position: absolute;
   left: 0;
@@ -200,42 +201,39 @@
   transform-origin: 60% 50%;
   animation: intro-carry 1.5s ease-in-out infinite;
 }
-.intro__dragon-art,
-.intro__dragon-art svg {
-  position: relative;
+/* The layers share one crop of the dragon's box (left/top/size in % of it),
+   exported from Dragon3D.js at rest, so the swap to 3D lines up. */
+.intro__dragon-art {
+  position: absolute;
   z-index: 2;
-  display: block;
+  left: 10.5%;
+  top: 3.21%;
+  width: 84.23%;
+  height: 99.07%;
+}
+.intro__dragon-art img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  overflow: visible;
+  max-width: none;
 }
-.intro__dragon-art {
-  filter: drop-shadow(0 26px 26px rgba(40, 30, 70, 0.16));
-}
-/* Parts inside the SVG; origins are in its 1301 x 729 units. */
-.intro__dragon svg g {
-  transform-box: view-box;
-}
-.intro__dragon .d-wing--near {
-  transform-origin: 792px 356px; /* near shoulder */
+.intro__dragon-wing--near {
+  transform-origin: 66.63% 63.03%; /* near shoulder */
   animation: intro-beat 1.5s ease-in-out infinite;
 }
-.intro__dragon .d-wing--far {
-  transform-origin: 832px 332px; /* far shoulder */
+.intro__dragon-wing--far {
+  transform-origin: 67.36% 62.38%; /* far shoulder */
   animation: intro-beat-far 1.5s ease-in-out infinite;
   animation-delay: -0.06s;
 }
-.intro__dragon .d-tail {
-  transform-origin: 650px 432px;
-  animation: intro-tail 3s ease-in-out infinite alternate;
+/* Jaw drops open to roar while charging */
+.intro__dragon-body--roar,
+.intro__stage.is-firing .intro__dragon-body {
+  opacity: 0;
 }
-.intro__dragon .d-leg--near,
-.intro__dragon .d-leg--fore {
-  transform-origin: 680px 460px;
-  animation: intro-tail 3s ease-in-out infinite alternate-reverse;
-}
-.intro__dragon .d-leg--fore {
-  transform-origin: 868px 414px;
+.intro__stage.is-firing .intro__dragon-body--roar {
+  opacity: 1;
 }
 /* The real-3D dragon (Dragon3D.js): its canvas overscans the dragon box by 30%
    on every side so the wings never clip; it bobs and beats on its own. */
@@ -256,25 +254,6 @@
 .has-3d .intro__dragon-rig {
   animation: none;
 }
-/* Jaw drops open to breathe fire */
-.intro__dragon .d-jaw {
-  transform-origin: 956px 226px;
-  transition: transform 0.2s var(--ease);
-}
-.intro__dragon .d-mouth {
-  opacity: 0;
-  transition: opacity 0.15s;
-}
-.intro__stage.is-firing .intro__dragon .d-jaw {
-  transform: rotate(14deg);
-}
-.intro__stage.is-firing .intro__dragon .d-mouth {
-  opacity: 1;
-}
-.intro__stage.is-firing .intro__dragon .d-lip {
-  opacity: 0;
-}
-
 /* White flash where the dragon hits the wall */
 .intro__impact {
   position: absolute;
@@ -461,30 +440,23 @@
   color: var(--paper);
 }
 
+/* the layers are drawn with the wings raised, so a beat swings them down */
 @keyframes intro-beat {
   0%,
   100% {
-    transform: rotate(4deg) scaleY(1);
+    transform: rotate(0deg) scaleY(1);
   }
   42% {
-    transform: rotate(-16deg) scaleY(0.78);
+    transform: rotate(-22deg) scaleY(0.84);
   }
 }
 @keyframes intro-beat-far {
   0%,
   100% {
-    transform: rotate(3deg) scaleY(1);
+    transform: rotate(0deg) scaleY(1);
   }
   42% {
-    transform: rotate(-14deg) scaleY(0.8);
-  }
-}
-@keyframes intro-tail {
-  from {
-    transform: rotate(-2.5deg);
-  }
-  to {
-    transform: rotate(2.5deg);
+    transform: rotate(-19deg) scaleY(0.86);
   }
 }
 @keyframes intro-carry {

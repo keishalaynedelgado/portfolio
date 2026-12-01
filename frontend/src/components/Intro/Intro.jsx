@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { profile } from "../../data/profile";
-// The dragon, drawn in code (pearl-white with golden wings); its wings, legs,
-// tail and jaw are separate groups so CSS can animate them.
-import dragonMarkup from "./dragon-white.svg?raw";
-// (the real-3D dragon, ./Dragon3D.js, is loaded on demand; the drawing above is its fallback)
+// The dragon is drawn in real 3D by ./Dragon3D.js (loaded on demand). Until it
+// is ready, or without WebGL, these layers stand in: the same dragon rendered
+// at rest, with its wings and open jaw as separate images so CSS can animate them.
+import wingFarImg from "./dragon/wing-far.webp";
+import bodyImg from "./dragon/body.webp";
+import bodyRoarImg from "./dragon/body-roar.webp";
+import wingNearImg from "./dragon/wing-near.webp";
 import "./Intro.css";
 
-// dragon-white.svg is 1301 x 729; its mouth is at about (81%, 32.5%) of it.
+// The dragon's box is 1301 x 729; at rest its mouth is at about (93%, 51%) of it.
 const DRAGON_RATIO = 729 / 1301;
-const MOUTH = { x: 0.81, y: 0.325 };
+const MOUTH = { x: 0.934, y: 0.512 };
 
 const SNIPPETS = ["</>", "{ }", "npm run", "git push", "() =>", "SELECT *", "<div>", "await", "[ ]", "200 OK", "const", "#!", "fn()", "=>", "</>", "import"];
 const TILE_COLORS = ["#213448", "#2a4466", "var(--blue-deep)", "var(--blue)", "#2f4f7a"];
@@ -438,10 +441,15 @@ export default function Intro() {
           </p>
         </div>
 
-        {/* The dragon: big, pearl-white, drawn in code */}
+        {/* The dragon: inked and cel-shaded in the site's palette, its ridge made of code tiles */}
         <div ref={dragonRef} className="intro__dragon" aria-hidden="true">
           <div className="intro__dragon-rig">
-            <span className="intro__dragon-art" dangerouslySetInnerHTML={{ __html: dragonMarkup }} />
+            <span className="intro__dragon-art">
+              <img className="intro__dragon-wing intro__dragon-wing--far" src={wingFarImg} alt="" decoding="async" />
+              <img className="intro__dragon-body" src={bodyImg} alt="" decoding="async" />
+              <img className="intro__dragon-body intro__dragon-body--roar" src={bodyRoarImg} alt="" decoding="async" />
+              <img className="intro__dragon-wing intro__dragon-wing--near" src={wingNearImg} alt="" decoding="async" />
+            </span>
             <div ref={dragon3dHost} className="intro__dragon-3d" />
           </div>
         </div>
