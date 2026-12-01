@@ -30,6 +30,11 @@ export const experience = [
     organization: "DEVCON Cagayan de Oro",
     location: "",
     roles: ["Program Coordinator", "Event Host"],
+    photo: {
+      src: "/experience/devcon-cdo.webp",
+      alt: "Group photo of participants and organizers at GitHub Copilot CDO: AI-Powered Coding for Everyone 2025, with the event title on the projector screen",
+      caption: "GitHub Copilot CDO: AI-Powered Coding for Everyone 2025",
+    },
     responsibilities: [
       "Coordinated workshop schedules and program activities to ensure smooth event execution.",
       "Served as an event host, engaging with participants and maintaining a welcoming and positive atmosphere.",

@@ -77,9 +77,11 @@ export default function About() {
               into something you can actually play.
             </Reveal>
             <Reveal as="p" delay={100} className="about__body">
-              My projects and my OJT at MeldCX have taken me into web apps, test automation, MCP servers and AI agents. In
-              school, I've helped lead projects with Google Developer Student Clubs, and outside school I help plan and run
-              tech community events with DEVCON Cagayan de Oro.
+              Through my academic projects and OJT experience at MeldCX, I have gained hands-on experience in developing
+              web applications, building test automation solutions, working with MCP servers, and exploring AI agents.
+              Beyond the classroom, I have taken on leadership roles in Google Developer Student Clubs, helping lead
+              student projects, while also contributing to the local tech community through planning and organizing
+              events with DEVCON Cagayan de Oro.
             </Reveal>
           </div>
 
