@@ -80,7 +80,7 @@ export default function Hero() {
           </h1>
 
           <p className="hero__lede">
-            I'm an aspiring web developer who likes building practical web apps, from automation that
+            I'm an web developer who likes building practical web apps, from automation that
             tests websites and chatbots to AI tools that turn plain-language ideas into playable games.
           </p>
 

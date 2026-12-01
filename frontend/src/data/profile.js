@@ -13,7 +13,7 @@ export const profile = {
   firstName: "Keisha",
   initials: "KLD",
   role: "Computer Science Student",
-  title: "Aspiring Web Developer",
+  title: "Web Developer",
   university: "Xavier University – Ateneo de Cagayan",
   universityShort: "XU – Ateneo de Cagayan",
 
