@@ -6,7 +6,7 @@
 export const experience = [
   {
     id: "meldcx-ojt",
-    period: "Aug 2026 – Present",
+    period: "Aug 2026 – Dec 2026",
     organization: "MeldCX",
     location: "On-the-job training (OJT)",
     roles: ["Web Developer Intern"],
