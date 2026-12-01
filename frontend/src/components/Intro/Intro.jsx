@@ -36,6 +36,8 @@ const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const easeOut = (t) => 1 - (1 - t) ** 3;
+const easeSine = (t) => 0.5 - 0.5 * Math.cos(Math.PI * t); // gentle at both ends, no kinks
+const EXIT_S = 2.4; // seconds for the dragon's dive into the clouds
 const local = (p, [a, b]) => clamp((p - a) / (b - a));
 // Small seeded random, so the wall breaks the same way every visit.
 const rand = (n) => {
@@ -157,7 +159,9 @@ export default function Intro() {
     let frame = 0;
     let handedOff = false;
     let lastSince = -1; // to catch the moment the dragon hits the wall
-    let lastClouds = 0; // ... and the moment the clouds begin
+    // the dive into the clouds: t runs 0..1 on its own clock toward target
+    const dive = { t: 0, target: 0, was: 0, splash: null };
+    let snapped = true; // the first frame, or a big jump: no replays
 
     const fit = () => {
       const narrow = window.innerWidth < 700;
@@ -186,8 +190,10 @@ export default function Intro() {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       // Big jumps (skip, nav links) snap instead of replaying the story.
-      if (Math.abs(target - shown) > 0.3) shown = target;
-      else shown += (target - shown) * (1 - Math.exp(-dt / 0.12));
+      if (Math.abs(target - shown) > 0.3) {
+        shown = target;
+        snapped = true;
+      } else shown += (target - shown) * (1 - Math.exp(-dt / 0.12));
       if (Math.abs(target - shown) < 0.0003) shown = target;
       else frame = requestAnimationFrame(render);
       const p = shown;
@@ -325,76 +331,68 @@ export default function Intro() {
         x = cx - dw / 2;
         y = cy - dh / 2;
       }
-      // ---- Exit, as the clouds roll in: it glances back at you, gathers itself
-      // (a lift, nose up), then rears up and over in one swooping arc and dives
-      // nose first into the clouds, its body following the curve; a burst of
-      // cloud puffs sprays up where it goes under.
+      // ---- Exit, as the clouds roll in. Once they have risen far enough it
+      // plays on its own clock as one continuous flight, not scrubbed by the
+      // scroll, so it never moves in steps or stops mid-air: a glance back at
+      // you, a rise with the nose lifting, over the top into a dive, nose first
+      // and gathering speed into the clouds, shrinking as it plunges away; a
+      // spray of cloud mist where it goes under. Scroll back up and it flies
+      // back out the same way.
+      // The top of the highest cloud bank right now (from how the clouds are
+      // drawn and placed), so it goes under, and splashes, on the real surface.
+      const hS = clamp(W * 0.44, 280, 635);
+      const kS = Math.max((W * 1.04) / 1440, hS / 620);
+      const cloudTop = H * lerp(1.02, 0.3, ease(sClouds)) + hS - (420 - CLOUD_LAYERS[0].top) * kS;
+      if (p < SCENES.badge[0] + 0.05) dive.target = 0;
+      // (once the clouds are well up, so it always meets them mid-screen)
+      else if (sClouds > 0.58) dive.target = 1;
+      else if (sClouds < 0.4) dive.target = 0;
+      if (dive.target && !dive.was) d3?.glance(); // its goodbye look
+      if (!dive.target) dive.splash = null;
+      dive.was = dive.target;
+      if (snapped) dive.t = dive.target; // jumps (skip, deep links) don't replay it
+      else dive.t = dive.target > dive.t ? Math.min(1, dive.t + dt / EXIT_S) : Math.max(0, dive.t - dt / (EXIT_S * 0.6));
+      snapped = false;
       let opacity = 1;
-      let splash = null;
-      if (p >= SCENES.clouds[0]) {
-        const s = sClouds;
+      if (dive.t > 0 && p >= SCENES.badge[0]) {
         const cx0 = x + dw / 2;
         const cy0 = y + dh / 2;
-        // it waits for the clouds to rise halfway, then dives almost straight
-        // down, so it meets them mid-screen and never crosses the badge
-        const GATHER = 0.3;
-        const P0 = { x: cx0, y: cy0 - H * 0.05 };
-        const P1 = { x: cx0 + W * 0.03, y: cy0 - H * 0.13 };
-        const P2 = { x: cx0 + W * 0.06, y: cy0 + H * 0.05 };
-        const P3 = { x: cx0 + W * 0.07, y: H * 1.15 };
-        const uAt = (sk) => ease(clamp((sk - GATHER) / 0.55));
-        const arc = (u) => {
-          const v = 1 - u;
-          return {
-            x: v ** 3 * P0.x + 3 * v * v * u * P1.x + 3 * v * u * u * P2.x + u ** 3 * P3.x,
-            y: v ** 3 * P0.y + 3 * v * v * u * P1.y + 3 * v * u * u * P2.y + u ** 3 * P3.y,
-            tx: 3 * v * v * (P1.x - P0.x) + 6 * v * u * (P2.x - P1.x) + 3 * u * u * (P3.x - P2.x),
-            ty: 3 * v * v * (P1.y - P0.y) + 6 * v * u * (P2.y - P1.y) + 3 * u * u * (P3.y - P2.y),
-          };
-        };
-        if (s < GATHER) {
-          const g = ease(s / GATHER);
-          y -= H * 0.05 * g;
-          rot = lerp(rot, -8, g);
-        } else {
-          const q = arc(uAt(s));
-          const heading = clamp((Math.atan2(q.ty, q.tx) * 180) / Math.PI, -30, 62);
-          rot = lerp(-8, heading, clamp((s - GATHER) / 0.1));
-          x = q.x - dw / 2;
-          y = q.y - dh / 2;
-        }
-        // Where it meets the clouds: the first moment its middle drops below
-        // the tops of the highest cloud bank (worked out from how the clouds
-        // are drawn and placed), so the splash lands on them at any screen size.
-        const hS = clamp(W * 0.44, 280, 635);
-        const k = Math.max((W * 1.04) / 1440, hS / 620);
-        const cloudTop = (sk) => H * lerp(1.02, 0.3, ease(sk)) + hS - (420 - CLOUD_LAYERS[0].top) * k;
-        let sIn = 1;
-        for (let i = 0; i <= 48; i++) {
-          const sk = GATHER + i * 0.0146;
-          const q = arc(uAt(sk));
-          const top = cloudTop(sk);
-          if (q.y > top) {
-            sIn = sk;
-            splash = { x: q.x - dw * scale * 0.04, y: top + H * 0.025, t: clamp((s - sk) / 0.3), size: dw * scale * 0.17 };
-            break;
-          }
-        }
-        opacity = 1 - clamp((s - sIn - 0.08) / 0.12);
+        // one curve: up and a little forward, over the top, then down almost
+        // straight, so it stays clear of the badge
+        const P0 = { x: cx0, y: cy0 };
+        const P1 = { x: cx0 + W * 0.04, y: cy0 - H * 0.24 };
+        const P2 = { x: cx0 + W * 0.09, y: cy0 + H * 0.02 };
+        const P3 = { x: cx0 + W * 0.08, y: H * 1.3 };
+        const u = easeSine(dive.t); // eases out of the hover, speeds through the dive
+        const v = 1 - u;
+        const qx = v ** 3 * P0.x + 3 * v * v * u * P1.x + 3 * v * u * u * P2.x + u ** 3 * P3.x;
+        const qy = v ** 3 * P0.y + 3 * v * v * u * P1.y + 3 * v * u * u * P2.y + u ** 3 * P3.y;
+        const tx = 3 * v * v * (P1.x - P0.x) + 6 * v * u * (P2.x - P1.x) + 3 * u * u * (P3.x - P2.x);
+        const ty = 3 * v * v * (P1.y - P0.y) + 6 * v * u * (P2.y - P1.y) + 3 * u * u * (P3.y - P2.y);
+        // the body turns smoothly from its resting attitude to follow the path
+        const heading = clamp((Math.atan2(ty, tx) * 180) / Math.PI, -32, 64);
+        rot = lerp(rot, heading, ease(clamp(dive.t / 0.24)));
+        scale *= 1 - 0.16 * u * u;
+        x = qx - dw / 2;
+        y = qy - dh / 2;
+        // it fades as it sinks below the cloud surface
+        const under = qy - cloudTop;
+        opacity = 1 - clamp((under - dh * scale * 0.05) / (dh * scale * 0.55));
+        if (under > 0 && dive.target && !dive.splash) dive.splash = { x: qx - dw * scale * 0.04, t0: now, size: dw * scale * 0.17 };
       }
-      // the goodbye glance, as the clouds begin
-      if (d3 && lastClouds <= 0.01 && sClouds > 0.01) d3.glance();
-      lastClouds = sClouds;
 
-      // ---- Splash of cloud puffs where it dives in
+      // ---- Splash of cloud mist where it dives in (on its own clock too,
+      // riding the cloud surface as it rises)
       const sp = splashRef.current;
-      if (splash && splash.t > 0 && splash.t < 1) {
+      const splash = dive.splash;
+      const st = splash ? (now - splash.t0) / 1300 : 1;
+      if (splash && st < 1) {
         sp.style.visibility = "visible";
-        sp.style.transform = `translate(${splash.x.toFixed(1)}px, ${splash.y.toFixed(1)}px)`;
+        sp.style.transform = `translate(${splash.x.toFixed(1)}px, ${(cloudTop + H * 0.025).toFixed(1)}px)`;
         SPLASH.forEach((f, i) => {
           const el = splashPuffs.current[i];
           if (!el) return;
-          const qk = clamp((splash.t - f.delay) / (1 - f.delay));
+          const qk = clamp((st - f.delay) / (1 - f.delay));
           const o = easeOut(qk);
           const r = f.r * splash.size;
           const dx = Math.cos(f.a) * f.d * splash.size * o;
@@ -422,7 +420,10 @@ export default function Intro() {
       const roaring = sRam > 0.22 && sRam < 0.62 && p < SCENES.ram[1];
       stage.classList.toggle("is-firing", roaring);
       d3?.setFiring(roaring);
-      d3?.setActive(target < 0.999 && opacity > 0); // (no drawing once it is gone into the clouds)
+      d3?.setActive(opacity > 0 && (target < 0.999 || dive.t < 1)); // (no drawing once it is gone into the clouds)
+
+      // keep going while the exit flight or the splash is still playing
+      if (!frame && (dive.t !== dive.target || st < 1)) frame = requestAnimationFrame(render);
       const imp = impactRef.current;
       imp.style.left = `${holeX.toFixed(1)}px`;
       imp.style.top = `${holeY.toFixed(1)}px`;
