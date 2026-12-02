@@ -229,6 +229,118 @@ export const projects = [
     visual: "generic",
     links: { repo: "https://github.com/keishalaynedelgado/task-management-system", demo: "" },
   },
+  {
+    id: "sales-management",
+    title: "Inventory & Sales Management System",
+    category: "Full-Stack Web App",
+    tagline: "Every sale recorded, every edit explained.",
+    summary:
+      "An inventory and sales system for a small business. Staff record sales transactions that update stock automatically, and admins follow revenue, best-selling products and a full activity log of who changed what and why.",
+    details: [
+      {
+        heading: "Purpose",
+        body: "Replace manual sales records with one place to manage products, log transactions and see how the business is doing month by month.",
+      },
+      {
+        heading: "Sales & inventory",
+        body: "Add and edit sales transactions with several products each. Stock is deducted when a sale is made and restored when a pending order is cancelled, and transactions move only forward from pending to completed or cancelled.",
+      },
+      {
+        heading: "Accountable edits",
+        body: "Every edit needs a reason, duplicate edits are rejected, and a side-by-side diff shows exactly what changed. All of it lands in an Activity Log.",
+      },
+      {
+        heading: "Reports",
+        body: "Total revenue by year, monthly reports, the top 5 best-selling products, and a product list where items can be hidden when they are no longer offered.",
+      },
+      {
+        heading: "My part",
+        body: "A team project. I built the login page, the sales page, the top products view and user management (add and remove user pop-ups, confirmations and archiving users), plus responsive styling and branding across the app.",
+      },
+    ],
+    focus: ["Inventory tracking", "Sales transactions", "Role-based access", "Activity log", "Revenue reports"],
+    tech: ["React", "Express", "PostgreSQL", "Sequelize", "TanStack Query", "Docker", "Vitest"],
+    screens: [
+      {
+        src: "/projects/sales-top-products.webp",
+        label: "Top Product",
+        alt: "Top 5 best-selling products table with units sold and revenue",
+      },
+      {
+        src: "/projects/sales-transactions.webp",
+        label: "Sales",
+        alt: "Sales Transactions page listing December sales with payment type, revenue, and pending, completed and cancelled statuses",
+      },
+      {
+        src: "/projects/sales-inventory.webp",
+        label: "Inventory",
+        alt: "Available Products page with product cards showing image, quantity, price, and Edit and Hide buttons",
+      },
+      {
+        src: "/projects/sales-activity-log.webp",
+        label: "Activity Log",
+        alt: "Activity Log listing each sale with its status, date and time, who did it and a description",
+      },
+      {
+        src: "/projects/sales-reports.webp",
+        label: "Overall reports",
+        alt: "Overall reports page with total revenue for 2026, a monthly revenue bar chart and the year summary",
+      },
+    ],
+    visual: "generic",
+    links: { repo: "https://github.com/keishalaynedelgado/Inventory-and-Sales-Management-System-for-OneTech", demo: "" },
+  },
+  {
+    id: "dti-awpb",
+    title: "DTI AWPB System",
+    category: "Budget Planning Web App",
+    tagline: "From encoder to approval, one annual plan at a time.",
+    summary:
+      "An Annual Work and Budget Plan (AWPB) system for the DTI RAPID Growth Project. Encoders submit work and budget plans with monthly targets, and admins review them and approve, return or reject each entry, all on Supabase with row-level security.",
+    details: [
+      {
+        heading: "Purpose",
+        body: "Move the yearly work and budget planning process off spreadsheets: collect each unit's plans in a consistent format and give admins one place to review them.",
+      },
+      {
+        heading: "Encoder workflow",
+        body: "A 3-step entry form built on the project's template of components, sub-components, key activities and sub-activities. Unit cost × monthly target gives each month's amount and the grand total is computed automatically.",
+      },
+      {
+        heading: "Review & control",
+        body: "Admins approve, return with comments, or reject entries. Returned entries can be edited and resubmitted, and admins open or close the submission window for each planning year.",
+      },
+      {
+        heading: "Data & security",
+        body: "Supabase Auth with Encoder and Admin roles, row-level security policies, a password policy, blocked access for deactivated accounts, plus CSV, Excel and PDF export and yearly archiving.",
+      },
+      {
+        heading: "My part",
+        body: "A team project. I built budget management on the Admin Review page, made adding user accounts work with Supabase and its row-level security, and fixed the performance indicator autofill on the entry form.",
+      },
+    ],
+    focus: ["Approval workflow", "Budget computation", "Row-level security", "Template hierarchy", "Exports"],
+    tech: ["React", "Supabase", "PostgreSQL", "Tailwind CSS", "shadcn/ui", "React Hook Form", "ExcelJS", "jsPDF"],
+    screens: [
+      {
+        src: "/projects/dti-dashboard.webp",
+        label: "Dashboard",
+        alt: "AWPB admin dashboard with the submission period settings, entry counts, budget by unit and the approved monthly budget overview",
+      },
+      {
+        src: "/projects/dti-review.webp",
+        label: "Admin review",
+        alt: "Admin Review page with the Allocation Records modal listing added and deducted budget movements per unit",
+      },
+      {
+        src: "/projects/dti-login.webp",
+        label: "Sign in",
+        alt: "DTI RAPID Growth Project AWPB sign-in page",
+      },
+    ],
+    visual: "generic",
+    links: { repo: "https://github.com/2502-XU-ITCC15-1A/Group2-DTI-AWPB", demo: "" },
+  },
 ];
 
 /** Show the "more projects on the way" card at the end of the list. */
